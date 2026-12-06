@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Everything that talks to Aliya Promotions & Loyalty. Copy this folder into your own solution and reference it from
+    the project that creates orders; it has no shop code of its own.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Aliya.Integration</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="InnovateSoftware.Promotions.Client" />
+  </ItemGroup>
+
+</Project>

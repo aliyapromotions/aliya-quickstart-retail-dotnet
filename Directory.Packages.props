@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The .NET SDK for Aliya Promotions & Loyalty: https://www.nuget.org/packages/InnovateSoftware.Promotions.Client -->
+    <PackageVersion Include="InnovateSoftware.Promotions.Client" Version="1.1.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+  </ItemGroup>
+</Project>

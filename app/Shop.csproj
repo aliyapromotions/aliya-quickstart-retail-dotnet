@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The example shop: products, cart, checkout and returns, with a panel that shows each call to Aliya. -->
+  <PropertyGroup>
+    <RootNamespace>Shop</RootNamespace>
+    <!-- dotnet user-secrets set "Aliya:ApiKey" "isp_test_..." keeps the key out of the repository. -->
+    <UserSecretsId>aliya-quickstart-retail</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\integration\Aliya.Integration.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="data\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

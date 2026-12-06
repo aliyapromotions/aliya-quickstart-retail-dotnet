@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="integration/Aliya.Integration.csproj" />
+  <Project Path="app/Shop.csproj" />
+  <Project Path="tests/Shop.Tests.csproj" />
+</Solution>
