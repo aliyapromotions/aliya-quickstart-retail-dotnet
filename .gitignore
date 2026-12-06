@@ -3,5 +3,6 @@ obj/
 .env
 *.user
 .vs/
-.vscode/
+.vscode/*
+!.vscode/mcp.json
 TestResults/
