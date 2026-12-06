@@ -1,6 +1,7 @@
 using InnovateSoftware.Promotions.Client;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Aliya.Integration;
@@ -37,13 +38,19 @@ public static class ServiceCollectionExtensions
                 }
             });
 
-        services.AddTransient(provider =>
+        // The SDK's client needs a key, so without one (or switched off) there is none: PromotionService then gives
+        // normal prices and never calls Aliya, and the site still runs.
+        services.AddScoped(provider =>
         {
-            var settings = provider.GetRequiredService<IOptions<AliyaSettings>>().Value;
-            var http = provider.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName);
-            return new PromotionsClient(http, new PromotionsClientOptions { BaseAddress = settings.ApiUrl, ApiKey = settings.ApiKey });
+            var options = provider.GetRequiredService<IOptions<AliyaSettings>>();
+            var settings = options.Value;
+            var client = settings.Configured
+                ? new PromotionsClient(
+                    provider.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName),
+                    new PromotionsClientOptions { BaseAddress = settings.ApiUrl, ApiKey = settings.ApiKey })
+                : null;
+            return new PromotionService(client, options, provider.GetRequiredService<ILogger<PromotionService>>());
         });
-        services.AddScoped<PromotionService>();
         services.AddSingleton<WebhookInbox>();
 
         // Lifecycle calls (reserve, confirm, cancel) may take longer than a quote; quotes have their own, shorter limit.

@@ -1,5 +1,7 @@
 using System.Net;
 using Aliya.Integration;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Shop.Tests;
 
@@ -97,5 +99,20 @@ public sealed class PromotionServiceTests
 
         Assert.Equal(OrderStatus.Placed, outcome.Status);
         Assert.False(outcome.Cart.PromotionsApplied);
+    }
+
+    [Fact]
+    public async Task Without_a_key_the_site_runs_with_normal_prices()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Aliya:ApiKey"] = "" }).Build();
+        var services = new ServiceCollection().AddLogging();
+        services.AddAliyaPromotions(configuration);
+        await using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        var priced = await scope.ServiceProvider.GetRequiredService<PromotionService>().QuoteAsync(Cart, TestContext.Current.CancellationToken);
+
+        Assert.False(priced.PromotionsApplied);
+        Assert.Equal(14000, priced.Total);
     }
 }

@@ -16,13 +16,16 @@ namespace Aliya.Integration;
 /// </list>
 /// Promotions never stop a sale: when Aliya can't be reached the cart is priced normally.
 /// </summary>
-public sealed class PromotionService(PromotionsClient client, IOptions<AliyaSettings> options, ILogger<PromotionService> logger)
+public sealed class PromotionService(PromotionsClient? client, IOptions<AliyaSettings> options, ILogger<PromotionService> logger)
 {
     private AliyaSettings Settings => options.Value;
 
+    // Null without a key. The methods here and their callers check Settings.Configured first; this is for one that forgets.
+    private PromotionsClient Client => client ?? throw new InvalidOperationException("No API key: set ALIYA_API_KEY.");
+
     /// <summary>The application's currency and name; also a check that the key works.</summary>
     public Task<ApplicationInfo> GetApplicationAsync(CancellationToken cancellationToken = default) =>
-        client.GetApplicationAsync(cancellationToken);
+        Client.GetApplicationAsync(cancellationToken);
 
     /// <summary>Prices a cart for showing it. Nothing is saved, reserved or counted.</summary>
     public async Task<PricedCart> QuoteAsync(CheckoutCart cart, CancellationToken cancellationToken = default)
@@ -37,7 +40,7 @@ public sealed class PromotionService(PromotionsClient client, IOptions<AliyaSett
         timeout.CancelAfter(Settings.QuoteTimeout);
         try
         {
-            var session = await client.PutSessionAsync(
+            var session = await Client.PutSessionAsync(
                 "quote-" + Guid.NewGuid().ToString("N"),
                 SessionMapper.ToSessionRequest(cart),
                 new PutSessionOptions { DryRun = true },
@@ -74,7 +77,7 @@ public sealed class PromotionService(PromotionsClient client, IOptions<AliyaSett
         Session session;
         try
         {
-            session = await client.PutSessionAsync(orderId, SessionMapper.ToSessionRequest(cart), cancellationToken: cancellationToken);
+            session = await Client.PutSessionAsync(orderId, SessionMapper.ToSessionRequest(cart), cancellationToken: cancellationToken);
         }
         catch (Exception e) when (IsUnavailable(e, cancellationToken))
         {
@@ -94,7 +97,7 @@ public sealed class PromotionService(PromotionsClient client, IOptions<AliyaSett
         // 3. Reserve right before payment: codes, budgets and limits are held for this order.
         try
         {
-            session = await client.ReserveAsync(orderId, new LifecycleOptions { IfMatch = session.Version, ChargedDiscount = session.Totals.Discount }, cancellationToken);
+            session = await Client.ReserveAsync(orderId, new LifecycleOptions { IfMatch = session.Version, ChargedDiscount = session.Totals.Discount }, cancellationToken);
         }
         catch (EffectsChangedException e)
         {
@@ -112,7 +115,7 @@ public sealed class PromotionService(PromotionsClient client, IOptions<AliyaSett
         // 5. Confirm: the discount is now spent. The idempotency key comes from the order, so a retry later is safe.
         try
         {
-            session = await client.ConfirmAsync(orderId, new LifecycleOptions { IdempotencyKey = "confirm-" + orderId, ChargedDiscount = session.Totals.Discount }, cancellationToken);
+            session = await Client.ConfirmAsync(orderId, new LifecycleOptions { IdempotencyKey = "confirm-" + orderId, ChargedDiscount = session.Totals.Discount }, cancellationToken);
         }
         catch (Exception e) when (IsUnavailable(e, cancellationToken))
         {
@@ -126,18 +129,18 @@ public sealed class PromotionService(PromotionsClient client, IOptions<AliyaSett
 
     /// <summary>Returns lines of a confirmed order by their refs.</summary>
     public Task<Session> ReturnAsync(string orderId, IEnumerable<string> lineRefs, CancellationToken cancellationToken = default) =>
-        client.ReturnItemsAsync(orderId, lineRefs, cancellationToken: cancellationToken);
+        Client.ReturnItemsAsync(orderId, lineRefs, cancellationToken: cancellationToken);
 
     /// <summary>Cancels an order, reserved or confirmed: everything it used comes back.</summary>
     public Task<Session> CancelAsync(string orderId, CancellationToken cancellationToken = default) =>
-        client.CancelAsync(orderId, cancellationToken: cancellationToken);
+        Client.CancelAsync(orderId, cancellationToken: cancellationToken);
 
     /// <summary>Saves what campaigns need to know about a customer (here the member tier).</summary>
     public async Task SaveCustomerAsync(string customerId, string? memberTier, CancellationToken cancellationToken = default)
     {
         if (Settings.Configured)
         {
-            await client.PutProfileAsync(customerId, SessionMapper.ProfileAttributes(memberTier), cancellationToken);
+            await Client.PutProfileAsync(customerId, SessionMapper.ProfileAttributes(memberTier), cancellationToken);
         }
     }
 
@@ -159,7 +162,7 @@ public sealed class PromotionService(PromotionsClient client, IOptions<AliyaSett
     {
         try
         {
-            await client.CancelAsync(orderId, cancellationToken: cancellationToken);
+            await Client.CancelAsync(orderId, cancellationToken: cancellationToken);
         }
         catch (PromotionsApiException e) when (e.StatusCode == HttpStatusCode.NotFound)
         {
